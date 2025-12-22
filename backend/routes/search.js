@@ -212,4 +212,31 @@ router.get('/', async (req, res) => {
   res.json({ query: raw, page, limit, total, items });
 });
 
+
+// ======================================================
+//                GET PHRASE BY ID
+// ======================================================
+router.get('/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    
+    // Validate ObjectId format
+    if (!id.match(/^[0-9a-fA-F]{24}$/)) {
+      return res.status(400).json({ error: 'Invalid ID format' });
+    }
+    
+    const phrase = await Phrase.findById(id);
+    
+    if (!phrase) {
+      return res.status(404).json({ error: 'Phrase not found' });
+    }
+    
+    res.json(phrase);
+  } catch (error) {
+    console.error('Error fetching phrase:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+
 module.exports = router;
