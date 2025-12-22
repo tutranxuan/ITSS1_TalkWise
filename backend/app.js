@@ -2,6 +2,7 @@ const express = require('express');
 const cors = require('cors');
 
 const searchRouter = require('./routes/search');
+const authRouter = require('./routes/auth');
 
 const app = express();
 
@@ -10,5 +11,6 @@ app.use(express.json());
 
 // API routes
 app.use('/api/search', searchRouter);
+app.use('/api/auth', authRouter);
 
 module.exports = app;
