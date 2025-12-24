@@ -1,6 +1,8 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 
 const SettingsContext = createContext();
+
+const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:3001/api';
 
 const defaultSettings = {
   font: 'default',
@@ -9,11 +11,42 @@ const defaultSettings = {
   darkMode: false,
   notifications: true,
   autoSaveHistory: true,
-  cloudSync: false,
+};
+
+// Helper to get current user from localStorage
+const getCurrentUser = () => {
+  try {
+    const user = localStorage.getItem('user');
+    return user ? JSON.parse(user) : null;
+  } catch (e) {
+    return null;
+  }
 };
 
 export const SettingsProvider = ({ children }) => {
   const [settings, setSettings] = useState(defaultSettings);
+  const [currentUser, setCurrentUser] = useState(null);
+
+  // Check for user changes (login/logout)
+  useEffect(() => {
+    const checkUser = () => {
+      const user = getCurrentUser();
+      setCurrentUser(user);
+    };
+    
+    checkUser();
+    
+    // Listen for storage changes (login/logout in other tabs)
+    window.addEventListener('storage', checkUser);
+    
+    // Check periodically for user changes
+    const interval = setInterval(checkUser, 1000);
+    
+    return () => {
+      window.removeEventListener('storage', checkUser);
+      clearInterval(interval);
+    };
+  }, []);
 
   // Load settings from localStorage on mount
   useEffect(() => {
@@ -27,6 +60,34 @@ export const SettingsProvider = ({ children }) => {
       }
     }
   }, []);
+
+  // Load settings from server when user logs in
+  useEffect(() => {
+    const loadServerSettings = async () => {
+      if (currentUser?.id) {
+        try {
+          const response = await fetch(`${API_URL}/user/settings/${currentUser.id}`);
+          const data = await response.json();
+          if (data.success && data.settings) {
+            const serverSettings = {
+              font: data.settings.font_family || 'default',
+              fontSize: data.settings.font_size || 16,
+              darkMode: data.settings.dark_mode || false,
+              backgroundColor: data.settings.dark_mode ? 'black' : 'white',
+              notifications: data.settings.notifications_enabled ?? true,
+              autoSaveHistory: data.settings.record_learning_history ?? true,
+            };
+            setSettings(prev => ({ ...prev, ...serverSettings }));
+            localStorage.setItem('appSettings', JSON.stringify(serverSettings));
+          }
+        } catch (e) {
+          console.error('Error loading server settings:', e);
+        }
+      }
+    };
+    
+    loadServerSettings();
+  }, [currentUser?.id]);
 
   // Apply settings to document whenever they change
   useEffect(() => {
@@ -112,7 +173,7 @@ export const SettingsProvider = ({ children }) => {
 
   };
 
-  const updateSetting = (key, value) => {
+  const updateSetting = async (key, value) => {
     const newSettings = { ...settings, [key]: value };
     
     // Special handling: if darkMode is toggled, sync backgroundColor
@@ -126,6 +187,26 @@ export const SettingsProvider = ({ children }) => {
     
     setSettings(newSettings);
     localStorage.setItem('appSettings', JSON.stringify(newSettings));
+    
+    // Sync to server if user is logged in
+    const user = getCurrentUser();
+    if (user?.id) {
+      try {
+        await fetch(`${API_URL}/user/settings/${user.id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            dark_mode: newSettings.darkMode,
+            font_size: newSettings.fontSize,
+            font_family: newSettings.font,
+            record_learning_history: newSettings.autoSaveHistory,
+            notifications_enabled: newSettings.notifications,
+          })
+        });
+      } catch (e) {
+        console.error('Error syncing settings to server:', e);
+      }
+    }
     
     // Request notification permission if notifications are enabled
     if (key === 'notifications' && value === true) {
@@ -164,9 +245,29 @@ export const SettingsProvider = ({ children }) => {
   };
 
   // Save search history if autoSaveHistory is enabled
-  const saveSearchHistory = (query, results) => {
+  const saveSearchHistory = async (query, results) => {
     if (!settings.autoSaveHistory) return;
     
+    const user = getCurrentUser();
+    
+    // If logged in, save to server
+    if (user?.id) {
+      try {
+        await fetch(`${API_URL}/user/search-history/${user.id}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            query,
+            normalizedQuery: query.toLowerCase(),
+            resultCount: results.length
+          })
+        });
+      } catch (e) {
+        console.error('Error saving search history to server:', e);
+      }
+    }
+    
+    // Also save to localStorage (for offline/guest use)
     try {
       const history = JSON.parse(localStorage.getItem('searchHistory') || '[]');
       const newEntry = {
@@ -189,22 +290,74 @@ export const SettingsProvider = ({ children }) => {
     }
   };
 
-  const getSearchHistory = () => {
+  const getSearchHistory = useCallback(async () => {
+    const user = getCurrentUser();
+    
+    // If logged in, get from server
+    if (user?.id) {
+      try {
+        const response = await fetch(`${API_URL}/user/search-history/${user.id}?limit=100`);
+        const data = await response.json();
+        if (data.success && data.history) {
+          // Transform server data to match local format
+          return data.history.map(item => ({
+            query: item.query,
+            resultsCount: item.result_count,
+            timestamp: item.searched_at,
+            _id: item._id
+          }));
+        }
+      } catch (e) {
+        console.error('Error getting search history from server:', e);
+      }
+    }
+    
+    // Fallback to localStorage
     try {
       return JSON.parse(localStorage.getItem('searchHistory') || '[]');
     } catch (e) {
       return [];
     }
-  };
+  }, []);
 
-  const clearSearchHistory = () => {
+  const clearSearchHistory = async () => {
+    const user = getCurrentUser();
+    
+    // If logged in, clear on server
+    if (user?.id) {
+      try {
+        await fetch(`${API_URL}/user/search-history/${user.id}`, {
+          method: 'DELETE'
+        });
+      } catch (e) {
+        console.error('Error clearing search history on server:', e);
+      }
+    }
+    
+    // Also clear localStorage
     localStorage.removeItem('searchHistory');
   };
 
   // Save viewed phrase to history
-  const savePhraseView = (phrase) => {
+  const savePhraseView = async (phrase) => {
     if (!settings.autoSaveHistory) return;
     
+    const user = getCurrentUser();
+    
+    // If logged in, save to server
+    if (user?.id) {
+      try {
+        await fetch(`${API_URL}/user/learning-history/${user.id}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ phrase })
+        });
+      } catch (e) {
+        console.error('Error saving learning history to server:', e);
+      }
+    }
+    
+    // Also save to localStorage
     try {
       const history = JSON.parse(localStorage.getItem('viewedPhrases') || '[]');
       const newEntry = {
@@ -225,12 +378,62 @@ export const SettingsProvider = ({ children }) => {
     }
   };
 
-  const getViewedPhrases = () => {
-    try {
-      return JSON.parse(localStorage.getItem('viewedPhrases') || '[]');
-    } catch (e) {
-      return [];
+  const getViewedPhrases = useCallback(async (options = {}) => {
+    const user = getCurrentUser();
+    
+    // If logged in, get from server
+    if (user?.id) {
+      try {
+        const params = new URLSearchParams();
+        if (options.limit) params.append('limit', options.limit);
+        if (options.skip) params.append('skip', options.skip);
+        if (options.startDate) params.append('startDate', options.startDate);
+        if (options.endDate) params.append('endDate', options.endDate);
+        
+        const response = await fetch(`${API_URL}/user/learning-history/${user.id}?${params}`);
+        const data = await response.json();
+        if (data.success) {
+          // Transform server data to match local format
+          const history = data.history.map(item => ({
+            id: item.phrase_id,
+            vi: item.phrase_vi,
+            ja: item.phrase_ja,
+            timestamp: item.viewed_at,
+            _id: item._id
+          }));
+          return { history, total: data.total };
+        }
+      } catch (e) {
+        console.error('Error getting learning history from server:', e);
+      }
     }
+    
+    // Fallback to localStorage
+    try {
+      const history = JSON.parse(localStorage.getItem('viewedPhrases') || '[]');
+      return { history, total: history.length };
+    } catch (e) {
+      return { history: [], total: 0 };
+    }
+  }, []);
+
+  const clearAllHistory = async () => {
+    const user = getCurrentUser();
+    
+    // If logged in, clear on server
+    if (user?.id) {
+      try {
+        await fetch(`${API_URL}/user/all-history/${user.id}`, {
+          method: 'DELETE'
+        });
+      } catch (e) {
+        console.error('Error clearing all history on server:', e);
+      }
+    }
+    
+    // Also clear localStorage
+    localStorage.removeItem('searchHistory');
+    localStorage.removeItem('viewedPhrases');
   };
 
   return (
@@ -242,7 +445,8 @@ export const SettingsProvider = ({ children }) => {
       getSearchHistory,
       clearSearchHistory,
       savePhraseView,
-      getViewedPhrases
+      getViewedPhrases,
+      clearAllHistory
     }}>
       {children}
     </SettingsContext.Provider>

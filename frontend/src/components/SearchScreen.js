@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import Sidebar from './Sidebar';
@@ -7,7 +7,7 @@ import '../styles/SearchScreen.css';
 
 const SearchScreen = () => {
   const navigate = useNavigate();
-  const { saveSearchHistory } = useSettings();
+  const { saveSearchHistory, getSearchHistory, clearSearchHistory } = useSettings();
   const [searchQuery, setSearchQuery] = useState('');
   const [searchHistory, setSearchHistory] = useState([]);
   const [suggestions, setSuggestions] = useState([]);
@@ -35,17 +35,24 @@ const SearchScreen = () => {
     }
   }, []);
 
-  // Load search history from localStorage
-  useEffect(() => {
-    const savedHistory = localStorage.getItem('searchHistory');
-    if (savedHistory) {
-      try {
+  // Load search history (async)
+  const loadSearchHistory = useCallback(async () => {
+    try {
+      const history = await getSearchHistory();
+      setSearchHistory(history);
+    } catch (e) {
+      console.error('Error loading search history:', e);
+      // Fallback to localStorage
+      const savedHistory = localStorage.getItem('searchHistory');
+      if (savedHistory) {
         setSearchHistory(JSON.parse(savedHistory));
-      } catch (e) {
-        console.error('Error loading search history:', e);
       }
     }
-  }, []);
+  }, [getSearchHistory]);
+
+  useEffect(() => {
+    loadSearchHistory();
+  }, [loadSearchHistory]);
 
   // Handle click outside to close dropdown
   useEffect(() => {
@@ -125,12 +132,11 @@ const SearchScreen = () => {
       const results = response.data.items || [];
       setSearchResults(results);
       
-      // Save to search history via context (handles deduplication)
-      saveSearchHistory(query, results);
+      // Save to search history via context (handles deduplication and server sync)
+      await saveSearchHistory(query, results);
       
-      // Update local state from localStorage to reflect changes
-      const updatedHistory = JSON.parse(localStorage.getItem('searchHistory') || '[]');
-      setSearchHistory(updatedHistory);
+      // Reload history to reflect changes
+      await loadSearchHistory();
       
     } catch (error) {
       console.error('❌ Error performing search:', error);
@@ -156,7 +162,7 @@ const SearchScreen = () => {
     performSearch(historyItem);
   };
 
-  const handleDeleteHistoryItem = (e, itemToDelete) => {
+  const handleDeleteHistoryItem = async (e, itemToDelete) => {
     e.stopPropagation();
     const newHistory = searchHistory.filter(item => {
       // Handle both string and object formats
@@ -172,9 +178,9 @@ const SearchScreen = () => {
     localStorage.setItem('searchHistory', JSON.stringify(newHistory));
   };
 
-  const handleClearAllHistory = () => {
+  const handleClearAllHistory = async () => {
+    await clearSearchHistory();
     setSearchHistory([]);
-    localStorage.removeItem('searchHistory');
   };
 
   const handleLogout = () => {
@@ -270,7 +276,7 @@ const SearchScreen = () => {
                     </button>
                   </div>
                   <ul className="dropdown-list">
-                    {searchHistory.map((item, index) => {
+                    {searchHistory.slice(0, 10).map((item, index) => {
                       // Handle both string and object formats
                       const query = typeof item === 'string' ? item : item.query;
                       return (

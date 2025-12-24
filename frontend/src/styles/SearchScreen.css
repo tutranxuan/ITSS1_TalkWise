@@ -358,23 +358,43 @@
 
 .delete-btn {
   flex-shrink: 0;
-  background: none;
+  background: #f3f4f6;
   border: none;
   cursor: pointer;
-  padding: 4px;
-  border-radius: 4px;
-  color: #a0aec0;
+  padding: 6px;
+  border-radius: 6px;
+  color: #6b7280;
   transition: all 0.2s;
-  opacity: 0;
+  opacity: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .dropdown-item:hover .delete-btn {
-  opacity: 1;
+  background: #fee2e2;
+  color: #dc2626;
 }
 
 .delete-btn:hover {
-  background: #fee;
-  color: #e53e3e;
+  background: #fecaca !important;
+  color: #dc2626 !important;
+}
+
+/* Dark mode for delete button */
+body.dark-mode .delete-btn {
+  background: #374151;
+  color: #9ca3af;
+}
+
+body.dark-mode .dropdown-item:hover .delete-btn {
+  background: rgba(220, 38, 38, 0.2);
+  color: #f87171;
+}
+
+body.dark-mode .delete-btn:hover {
+  background: rgba(220, 38, 38, 0.3) !important;
+  color: #f87171 !important;
 }
 
 /* Suggestion Item Specific Styles */

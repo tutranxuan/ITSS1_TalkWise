@@ -1,6 +1,6 @@
-# Hướng Dẫn Test Chức Năng Tìm Kiếm
+# Hướng Dẫn Test Ứng Dụng TalkWise
 
-## 1. Khởi động Backend và Frontend
+## 1. Khởi động Ứng Dụng
 
 ### Backend (Terminal 1):
 ```powershell
@@ -18,118 +18,186 @@ npm start
 
 ---
 
-## 2. Chức Năng Đã Hoàn Thiện
+## 2. Các Chức Năng Chính
 
-### A. Lịch Sử Tìm Kiếm (Search History)
-- **Khi nào hiển thị**: Click vào search bar khi chưa nhập gì
-- **Lưu trữ**: Lưu 10 từ khóa gần nhất trong localStorage
-- **Tương tác**:
-  - ✅ Click vào từ khóa → Tự động tìm kiếm
-  - ✅ Click nút X → Xóa từ khóa đó
-  - ✅ Click "すべて削除" → Xóa toàn bộ lịch sử
+### A. Đăng Ký / Đăng Nhập
+- **Đăng ký**: Nhập email, tên hiển thị, mật khẩu (≥6 ký tự)
+- **Đăng nhập**: Email + mật khẩu
+- **Sau đăng nhập**: 
+  - Lịch sử tìm kiếm và học tập được lưu trên server
+  - Đăng nhập ở máy khác vẫn có dữ liệu
 
-### B. Auto-Suggest (Gợi Ý Tìm Kiếm)
-- **Khi nào hiển thị**: Nhập >= 2 ký tự
-- **Debounce**: 300ms (tránh gọi API quá nhiều)
-- **Hiển thị**: 
-  - Tiếng Việt (chính)
-  - Tiếng Nhật (phụ)
-- **Keyboard Navigation**:
-  - ⬆️ ⬇️ Di chuyển giữa các gợi ý
-  - Enter: Chọn gợi ý đang active
-  - Esc: Đóng dropdown
+### B. Tìm Kiếm (Search)
+- **Auto-suggest**: Nhập ≥2 ký tự → hiển thị gợi ý (debounce 300ms)
+- **Lịch sử tìm kiếm**: Click vào ô search trống → hiển thị 10 lịch sử gần nhất
+- **Keyboard**: ⬆️⬇️ di chuyển, Enter chọn, Esc đóng
+- **Kết quả**: Hiển thị tiếng Việt, Nhật, Romaji, Tags
 
-### C. Tìm Kiếm Đầy Đủ
-- **API Endpoint**: `GET /api/search/full?q={query}`
-- **Hiển thị kết quả**:
-  - Tiếng Việt
-  - Tiếng Nhật
-  - Romaji (nếu có)
-  - Tags (nếu có)
-- **Trạng thái**: Loading indicator khi đang search
+### C. Chi Tiết Mẫu Câu
+- Click vào kết quả → Xem chi tiết
+- Tự động lưu vào lịch sử học tập
+- Hiển thị: ví dụ, giải thích, bối cảnh sử dụng
+
+### D. Hồ Sơ (Profile)
+- Xem thông tin cá nhân
+- **Lịch sử học tập**: 
+  - Phân trang (20 mục/trang)
+  - Lọc theo thời gian: Tất cả / Hôm nay / Tuần / Tháng
+  - Tìm kiếm trong lịch sử
+
+### E. Cài Đặt (Settings)
+- **Font**: Default / Gothic / Mincho / Meiryo
+- **Cỡ chữ**: 12px - 24px (slider)
+- **Dark mode**: Bật/tắt
+- **Thông báo**: Bật/tắt
+- **Tự động lưu lịch sử**: Bật/tắt
+- **Đổi mật khẩu**: Cần đăng nhập
+- **Xóa lịch sử**: Xóa tất cả lịch sử tìm kiếm + học tập
 
 ---
 
 ## 3. Test Cases
 
-### Test 1: Lịch Sử Tìm Kiếm
+### Test 1: Đăng Ký Tài Khoản
+1. Vào trang `/register`
+2. Nhập email, tên, mật khẩu
+3. ✅ Chuyển về trang đăng nhập sau khi thành công
+
+### Test 2: Đăng Nhập
+1. Vào trang `/login`
+2. Nhập email, mật khẩu đã đăng ký
+3. ✅ Chuyển về trang chính, hiển thị tên người dùng
+
+### Test 3: Tìm Kiếm
 1. Nhập "xin chào" → Enter
-2. Nhập "cảm ơn" → Enter
-3. Nhập "tạm biệt" → Enter
-4. Click vào search bar (ô trống)
-5. ✅ Dropdown hiển thị 3 từ khóa vừa tìm
+2. ✅ Hiển thị kết quả có từ khóa liên quan
+3. ✅ Lưu vào lịch sử tìm kiếm
 
-### Test 2: Auto-Suggest
-1. Nhập "xin" (2 ký tự)
-2. Đợi 300ms
-3. ✅ Dropdown hiển thị các gợi ý có "xin"
-4. Hover vào gợi ý → ✅ Highlight
-5. Click vào gợi ý → ✅ Tự động search
+### Test 4: Xem Chi Tiết
+1. Click vào 1 kết quả
+2. ✅ Hiển thị trang chi tiết
+3. ✅ Tự động lưu vào lịch sử học tập
 
-### Test 3: Keyboard Navigation
-1. Nhập "こんにちは"
-2. Nhấn ⬇️ ⬇️ để di chuyển
-3. ✅ Gợi ý được highlight
-4. Nhấn Enter → ✅ Search gợi ý đang active
+### Test 5: Lịch Sử Học Tập
+1. Vào Profile → "学習履歴を見る"
+2. ✅ Hiển thị các câu đã xem
+3. ✅ Lọc theo "今日" → chỉ hiện lịch sử hôm nay
 
-### Test 4: Tìm Kiếm và Hiển Thị Kết Quả
-1. Nhập "Việt Nam" → Enter
-2. ✅ Hiển thị loading "検索中..."
-3. ✅ Kết quả hiển thị với đầy đủ thông tin
-4. ✅ Số lượng kết quả hiển thị: "検索結果 (X件)"
+### Test 6: Dark Mode
+1. Vào Settings → Bật Dark Mode
+2. ✅ Toàn bộ giao diện chuyển tối
+3. Refresh trang → ✅ Vẫn giữ dark mode
 
-### Test 5: Không Có Kết Quả
-1. Nhập "asdfghjkl" → Enter
-2. ✅ Hiển thị "検索結果が見つかりませんでした"
-
-### Test 6: Click Outside để Đóng
-1. Click vào search bar → Dropdown xuất hiện
-2. Click ra ngoài search area
-3. ✅ Dropdown tự động đóng
+### Test 7: Đồng Bộ Dữ Liệu (Cần Đăng Nhập)
+1. Đăng nhập tài khoản A trên máy 1
+2. Tìm kiếm vài từ khóa
+3. Đăng nhập tài khoản A trên máy 2
+4. ✅ Lịch sử tìm kiếm hiển thị giống nhau
 
 ---
 
-## 4. Kiểm Tra API Trực Tiếp
+## 4. Dữ Liệu Test
 
-### Test Auto-Suggest:
-```powershell
-Invoke-RestMethod -Uri "http://localhost:3001/api/search/suggest?q=xin" -Method Get
-```
-
-### Test Full Search:
-```powershell
-Invoke-RestMethod -Uri "http://localhost:3001/api/search/full?q=Việt Nam" -Method Get
-```
-
----
-
-## 5. Dữ Liệu Test Mẫu
-
-Các từ khóa để test:
-- Tiếng Việt: `xin chào`, `cảm ơn`, `Việt Nam`, `tạm biệt`
+### Từ khóa tìm kiếm:
+- Tiếng Việt: `xin chào`, `cảm ơn`, `tạm biệt`, `Việt Nam`
 - Tiếng Nhật: `こんにちは`, `ありがとう`, `さようなら`
 - Romaji: `konnichiwa`, `arigatou`
 
+### Chủ đề có sẵn:
+- Chào hỏi, Cảm ơn, Xin lỗi
+- Đám cưới, Tang lễ
+- Sức khỏe, Chủ đề nhạy cảm
+
 ---
 
-## 6. Các Tính Năng Đã Implement
+## 5. Kiểm Tra Database
 
-✅ Search History (localStorage)
-✅ Auto-Suggest với debounce
-✅ Full-text Search
-✅ Keyboard Navigation (Arrow keys, Enter, Esc)
-✅ Click Outside to Close
-✅ Loading States
-✅ Error Handling
-✅ Responsive UI
-✅ Animation Effects
+### Cấu trúc Collections trong MongoDB:
+
+| Collection | Mô tả |
+|------------|-------|
+| `users` | Thông tin tài khoản người dùng |
+| `phrases` | Dữ liệu mẫu câu Việt-Nhật |
+| `searchhistories` | Lịch sử tìm kiếm của user |
+| `learninghistories` | Lịch sử học tập (câu đã xem) |
+| `usersettings` | Cài đặt người dùng |
+
+### Seed dữ liệu mẫu câu:
+```powershell
+cd backend
+node scripts/seedPhrases.js
+```
+✅ Output: `Seed completed.`
+
+### Kiểm tra số lượng dữ liệu (MongoDB Compass hoặc CLI):
+```javascript
+// Mẫu câu
+db.phrases.countDocuments()
+
+// Người dùng
+db.users.countDocuments()
+
+// Lịch sử tìm kiếm
+db.searchhistories.countDocuments()
+
+// Lịch sử học tập
+db.learninghistories.countDocuments()
+
+// Cài đặt người dùng
+db.usersettings.countDocuments()
+```
+
+### Xem dữ liệu mẫu:
+```javascript
+// Xem 5 mẫu câu đầu tiên
+db.phrases.find().limit(5).pretty()
+
+// Xem lịch sử tìm kiếm của 1 user
+db.searchhistories.find({ user_id: ObjectId("USER_ID") }).sort({ searched_at: -1 })
+
+// Xem cài đặt của 1 user
+db.usersettings.findOne({ user_id: ObjectId("USER_ID") })
+```
+
+### Xóa dữ liệu test (Cẩn thận!):
+```javascript
+// Xóa tất cả lịch sử tìm kiếm
+db.searchhistories.deleteMany({})
+
+// Xóa tất cả lịch sử học tập
+db.learninghistories.deleteMany({})
+
+// Xóa user test (theo email)
+db.users.deleteOne({ email: "test@example.com" })
+```
+
+### Kiểm tra kết nối MongoDB:
+- File cấu hình: `backend/.env`
+- Biến môi trường: `MONGO_URI`
+- Nếu lỗi kết nối: Kiểm tra IP whitelist trên MongoDB Atlas
+
+---
+
+## 6. API Endpoints
+
+| Endpoint | Mô tả |
+|----------|-------|
+| `GET /api/search?q=` | Tìm kiếm đầy đủ |
+| `GET /api/search/suggest?q=` | Auto-suggest |
+| `GET /api/search/:id` | Chi tiết mẫu câu |
+| `POST /api/auth/register` | Đăng ký |
+| `POST /api/auth/login` | Đăng nhập |
+| `GET /api/user/settings/:userId` | Lấy cài đặt |
+| `PUT /api/user/settings/:userId` | Cập nhật cài đặt |
+| `GET /api/user/search-history/:userId` | Lấy lịch sử tìm kiếm |
+| `GET /api/user/learning-history/:userId` | Lấy lịch sử học tập |
 
 ---
 
 ## 7. Lưu Ý
 
 - Backend phải chạy trước khi test API
-- MongoDB phải được kết nối
-- Port mặc định: Backend (3001), Frontend (3000)
-- Dữ liệu lưu trong localStorage không mất khi refresh
-- Auto-suggest có delay 300ms để tối ưu performance
+- MongoDB phải được kết nối (kiểm tra file `.env`)
+- Chưa đăng nhập: Dữ liệu lưu localStorage (chỉ trên máy hiện tại)
+- Đã đăng nhập: Dữ liệu lưu MongoDB (đồng bộ mọi nơi)
+

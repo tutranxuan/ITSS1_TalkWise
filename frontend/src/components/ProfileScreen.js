@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import { useSettings } from '../contexts/SettingsContext';
@@ -9,7 +9,14 @@ const ProfileScreen = () => {
   const [currentUser, setCurrentUser] = useState(null);
   const [searchHistory, setSearchHistory] = useState([]);
   const [showAllHistoryModal, setShowAllHistoryModal] = useState(false);
+  const [learningHistory, setLearningHistory] = useState([]);
   const { getViewedPhrases } = useSettings();
+  
+  // Pagination & Filter states for history modal
+  const [currentPage, setCurrentPage] = useState(1);
+  const [dateFilter, setDateFilter] = useState('all'); // 'all', 'week', 'month'
+  const [historySearchQuery, setHistorySearchQuery] = useState('');
+  const ITEMS_PER_PAGE = 20;
 
   useEffect(() => {
     const savedUser = localStorage.getItem('user');
@@ -30,6 +37,30 @@ const ProfileScreen = () => {
       }
     }
   }, []);
+
+  // Load learning history (async)
+  const loadLearningHistory = useCallback(async () => {
+    try {
+      const result = await getViewedPhrases();
+      const validHistory = (result.history || result || [])
+        .filter(item => item && item.vi && item.ja && item.id)
+        .map(item => ({
+          id: item.id,
+          keyword: `「${item.vi}」の意味を検索`,
+          subtext: item.ja,
+          date: formatHistoryDate(item.timestamp),
+          timestamp: item.timestamp
+        }));
+      setLearningHistory(validHistory);
+    } catch (e) {
+      console.error('Error loading learning history:', e);
+      setLearningHistory([]);
+    }
+  }, [getViewedPhrases]);
+
+  useEffect(() => {
+    loadLearningHistory();
+  }, [loadLearningHistory]);
 
   const handleLogout = () => {
     localStorage.removeItem('user');
@@ -57,16 +88,61 @@ const ProfileScreen = () => {
     }).replace(/\//g, '/');
   };
 
-  // Get real learning history from viewedPhrases - filter out invalid entries
-  const viewedPhrases = getViewedPhrases();
-  const learningHistory = viewedPhrases
-    .filter(item => item && item.vi && item.ja && item.id) // Only valid entries
-    .map(item => ({
-      id: item.id,
-      keyword: `「${item.vi}」の意味を検索`,
-      subtext: item.ja,
-      date: formatHistoryDate(item.timestamp)
-    }));
+  // Filter history by date
+  const filterHistoryByDate = (history) => {
+    if (dateFilter === 'all') return history;
+    
+    const now = new Date();
+    const filterDate = new Date();
+    
+    if (dateFilter === 'today') {
+      // Set to start of today (00:00:00)
+      filterDate.setHours(0, 0, 0, 0);
+    } else if (dateFilter === 'week') {
+      filterDate.setDate(now.getDate() - 7);
+    } else if (dateFilter === 'month') {
+      filterDate.setMonth(now.getMonth() - 1);
+    }
+    
+    return history.filter(item => {
+      const itemDate = new Date(item.timestamp);
+      return itemDate >= filterDate;
+    });
+  };
+
+  // Filter history by search query
+  const filterHistoryBySearch = (history) => {
+    if (!historySearchQuery.trim()) return history;
+    
+    const query = historySearchQuery.toLowerCase();
+    return history.filter(item => 
+      item.keyword.toLowerCase().includes(query) ||
+      item.subtext.toLowerCase().includes(query)
+    );
+  };
+
+  // Apply all filters
+  const filteredHistory = filterHistoryBySearch(filterHistoryByDate(learningHistory));
+  
+  // Calculate pagination
+  const totalPages = Math.ceil(filteredHistory.length / ITEMS_PER_PAGE);
+  const paginatedHistory = filteredHistory.slice(
+    (currentPage - 1) * ITEMS_PER_PAGE,
+    currentPage * ITEMS_PER_PAGE
+  );
+
+  // Reset page when filter changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [dateFilter, historySearchQuery]);
+
+  // Reset modal state when opening
+  const openHistoryModal = () => {
+    setCurrentPage(1);
+    setDateFilter('all');
+    setHistorySearchQuery('');
+    setShowAllHistoryModal(true);
+  };
 
   return (
     <div className="profile-screen">
@@ -159,13 +235,13 @@ const ProfileScreen = () => {
                         {learningHistory.length > 3 && (
                           <button 
                             className="view-all-btn"
-                            onClick={() => setShowAllHistoryModal(true)}
+                            onClick={openHistoryModal}
                           >
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                               <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
                               <circle cx="12" cy="12" r="3"></circle>
                             </svg>
-                            すべて表示 ({learningHistory.length}件)
+                            すべて表示
                           </button>
                         )}
                       </>
@@ -245,7 +321,7 @@ const ProfileScreen = () => {
                   <circle cx="12" cy="12" r="10"></circle>
                   <polyline points="12 6 12 12 16 14"></polyline>
                 </svg>
-                学習履歴 ({learningHistory.length}件)
+                学習履歴
               </h3>
               <button className="modal-close" onClick={() => setShowAllHistoryModal(false)}>
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -254,32 +330,162 @@ const ProfileScreen = () => {
                 </svg>
               </button>
             </div>
-            <div className="modal-body">
-              <div className="history-list-modal">
-                {learningHistory.map((item, index) => (
-                  <div 
-                    key={item.id || index} 
-                    className="history-item clickable"
-                    onClick={() => {
-                      setShowAllHistoryModal(false);
-                      item.id && navigate(`/phrase/${item.id}`);
-                    }}
+            
+            {/* Filter & Search Bar */}
+            <div className="history-filter-bar">
+              <div className="history-search-box">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <path d="m21 21-4.35-4.35"></path>
+                </svg>
+                <input
+                  type="text"
+                  placeholder="履歴を検索..."
+                  value={historySearchQuery}
+                  onChange={(e) => setHistorySearchQuery(e.target.value)}
+                  className="history-search-input"
+                />
+                {historySearchQuery && (
+                  <button 
+                    className="clear-search-btn"
+                    onClick={() => setHistorySearchQuery('')}
                   >
-                    <div className="history-content">
-                      <svg className="history-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                        <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
-                        <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
-                      </svg>
-                      <div className="history-text-container">
-                        <span className="history-text">{item.keyword}</span>
-                        {item.subtext && <span className="history-subtext">{item.subtext}</span>}
-                      </div>
-                    </div>
-                    <span className="history-date">{item.date}</span>
-                  </div>
-                ))}
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <line x1="18" y1="6" x2="6" y2="18"></line>
+                      <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                  </button>
+                )}
+              </div>
+              <div className="date-filter-buttons">
+                <button 
+                  className={`filter-btn ${dateFilter === 'all' ? 'active' : ''}`}
+                  onClick={() => setDateFilter('all')}
+                >
+                  すべて
+                </button>
+                <button 
+                  className={`filter-btn ${dateFilter === 'today' ? 'active' : ''}`}
+                  onClick={() => setDateFilter('today')}
+                >
+                  今日
+                </button>
+                <button 
+                  className={`filter-btn ${dateFilter === 'week' ? 'active' : ''}`}
+                  onClick={() => setDateFilter('week')}
+                >
+                  今週
+                </button>
+                <button 
+                  className={`filter-btn ${dateFilter === 'month' ? 'active' : ''}`}
+                  onClick={() => setDateFilter('month')}
+                >
+                  今月
+                </button>
               </div>
             </div>
+
+            {/* Results info */}
+            <div className="history-results-info">
+              <span>表示中: {filteredHistory.length}件</span>
+              {filteredHistory.length !== learningHistory.length && (
+                <span className="filter-active-indicator">
+                  （フィルター適用中）
+                </span>
+              )}
+            </div>
+
+            <div className="modal-body">
+              {paginatedHistory.length > 0 ? (
+                <div className="history-list-modal">
+                  {paginatedHistory.map((item, index) => (
+                    <div 
+                      key={item.id || index} 
+                      className="history-item clickable"
+                      onClick={() => {
+                        setShowAllHistoryModal(false);
+                        item.id && navigate(`/phrase/${item.id}`);
+                      }}
+                    >
+                      <div className="history-content">
+                        <svg className="history-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+                        </svg>
+                        <div className="history-text-container">
+                          <span className="history-text">{item.keyword}</span>
+                          {item.subtext && <span className="history-subtext">{item.subtext}</span>}
+                        </div>
+                      </div>
+                      <span className="history-date">{item.date}</span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="no-results-message">
+                  <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <path d="m21 21-4.35-4.35"></path>
+                  </svg>
+                  <p>該当する履歴が見つかりませんでした</p>
+                </div>
+              )}
+            </div>
+
+            {/* Pagination */}
+            {totalPages > 1 && (
+              <div className="pagination-container">
+                <button 
+                  className="pagination-btn"
+                  onClick={() => setCurrentPage(1)}
+                  disabled={currentPage === 1}
+                  title="最初のページ"
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <polyline points="11 17 6 12 11 7"></polyline>
+                    <polyline points="18 17 13 12 18 7"></polyline>
+                  </svg>
+                </button>
+                <button 
+                  className="pagination-btn"
+                  onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                  disabled={currentPage === 1}
+                  title="前のページ"
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <polyline points="15 18 9 12 15 6"></polyline>
+                  </svg>
+                </button>
+                
+                <div className="pagination-info">
+                  <span className="current-page">{currentPage}</span>
+                  <span className="page-separator">/</span>
+                  <span className="total-pages">{totalPages}</span>
+                </div>
+                
+                <button 
+                  className="pagination-btn"
+                  onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+                  disabled={currentPage === totalPages}
+                  title="次のページ"
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <polyline points="9 18 15 12 9 6"></polyline>
+                  </svg>
+                </button>
+                <button 
+                  className="pagination-btn"
+                  onClick={() => setCurrentPage(totalPages)}
+                  disabled={currentPage === totalPages}
+                  title="最後のページ"
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <polyline points="13 17 18 12 13 7"></polyline>
+                    <polyline points="6 17 11 12 6 7"></polyline>
+                  </svg>
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}

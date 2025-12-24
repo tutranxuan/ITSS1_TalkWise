@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import Sidebar from './Sidebar';
@@ -13,6 +13,9 @@ const PhraseDetailScreen = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [currentUser, setCurrentUser] = useState(null);
+  
+  // Use ref to track if we've already saved this phrase view
+  const savedViewRef = useRef(false);
 
   const API_URL = 'http://localhost:3001/api/search';
 
@@ -28,6 +31,11 @@ const PhraseDetailScreen = () => {
   }, []);
 
   useEffect(() => {
+    // Reset saved view flag when id changes
+    savedViewRef.current = false;
+  }, [id]);
+
+  useEffect(() => {
     const fetchPhrase = async () => {
       try {
         setLoading(true);
@@ -36,8 +44,9 @@ const PhraseDetailScreen = () => {
         setPhrase(phraseData);
         setError(null);
         
-        // Save to viewed history
-        if (phraseData) {
+        // Save to viewed history only once per phrase
+        if (phraseData && !savedViewRef.current) {
+          savedViewRef.current = true;
           savePhraseView(phraseData);
         }
       } catch (err) {
@@ -51,7 +60,8 @@ const PhraseDetailScreen = () => {
     if (id) {
       fetchPhrase();
     }
-  }, [id, savePhraseView]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]); // savePhraseView excluded to prevent infinite re-render
 
   const handleLogout = () => {
     localStorage.removeItem('user');

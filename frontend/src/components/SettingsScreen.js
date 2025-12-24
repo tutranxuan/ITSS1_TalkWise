@@ -1,15 +1,19 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import { useSettings } from '../contexts/SettingsContext';
 import '../styles/SettingsScreen.css';
 
-const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
+const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:3001/api';
 
 const SettingsScreen = () => {
   const navigate = useNavigate();
   const [currentUser, setCurrentUser] = useState(null);
-  const { settings, updateSetting, clearSearchHistory, getSearchHistory, getViewedPhrases } = useSettings();
+  const { settings, updateSetting, clearAllHistory, getSearchHistory, getViewedPhrases } = useSettings();
+  
+  // History counts
+  const [historyCount, setHistoryCount] = useState(0);
+  const [viewedCount, setViewedCount] = useState(0);
   
   // Password change modal state
   const [showPasswordModal, setShowPasswordModal] = useState(false);
@@ -39,6 +43,24 @@ const SettingsScreen = () => {
       }
     }
   }, []);
+
+  // Load history counts (async)
+  const loadHistoryCounts = useCallback(async () => {
+    try {
+      const searchResult = await getSearchHistory();
+      setHistoryCount(Array.isArray(searchResult) ? searchResult.length : 0);
+      
+      const viewedResult = await getViewedPhrases();
+      const viewed = viewedResult.history || viewedResult || [];
+      setViewedCount(Array.isArray(viewed) ? viewed.length : 0);
+    } catch (e) {
+      console.error('Error loading history counts:', e);
+    }
+  }, [getSearchHistory, getViewedPhrases]);
+
+  useEffect(() => {
+    loadHistoryCounts();
+  }, [loadHistoryCounts]);
 
   const handleSettingChange = (key, value) => {
     updateSetting(key, value);
@@ -110,14 +132,12 @@ const SettingsScreen = () => {
     }
   };
 
-  const handleClearHistory = () => {
-    clearSearchHistory();
-    localStorage.removeItem('viewedPhrases');
+  const handleClearHistory = async () => {
+    await clearAllHistory();
+    setHistoryCount(0);
+    setViewedCount(0);
     setShowClearHistoryModal(false);
   };
-
-  const historyCount = getSearchHistory().length;
-  const viewedCount = getViewedPhrases().length;
 
   return (
     <div className="settings-screen">
@@ -176,22 +196,6 @@ const SettingsScreen = () => {
                     <option value="gothic">ゴシック</option>
                     <option value="mincho">明朝</option>
                     <option value="meiryo">メイリオ</option>
-                  </select>
-                </div>
-
-                {/* ③ Background Color */}
-                <div className="setting-item">
-                  <div className="setting-info">
-                    <span className="setting-label">背景色</span>
-                    <span className="setting-description">画面の背景色</span>
-                  </div>
-                  <select 
-                    className="setting-select"
-                    value={settings.backgroundColor}
-                    onChange={(e) => handleSettingChange('backgroundColor', e.target.value)}
-                  >
-                    <option value="white">白 (White)</option>
-                    <option value="black">黒 (Black)</option>
                   </select>
                 </div>
 
@@ -291,22 +295,6 @@ const SettingsScreen = () => {
                       type="checkbox" 
                       checked={settings.autoSaveHistory}
                       onChange={(e) => handleSettingChange('autoSaveHistory', e.target.checked)}
-                    />
-                    <span className="toggle-slider"></span>
-                  </label>
-                </div>
-
-                {/* ⑧ Cloud Sync */}
-                <div className="setting-item">
-                  <div className="setting-info">
-                    <span className="setting-label">クラウド同期</span>
-                    <span className="setting-description">データをクラウドに保存・同期</span>
-                  </div>
-                  <label className="toggle-switch">
-                    <input 
-                      type="checkbox" 
-                      checked={settings.cloudSync}
-                      onChange={(e) => handleSettingChange('cloudSync', e.target.checked)}
                     />
                     <span className="toggle-slider"></span>
                   </label>
