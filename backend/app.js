@@ -9,6 +9,18 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
+// Root route
+app.get('/', (req, res) => {
+  res.json({
+    message: 'TalkWise API Server',
+    version: '1.0.0',
+    endpoints: {
+      search: '/api/search',
+      auth: '/api/auth'
+    }
+  });
+});
+
 // API routes
 app.use('/api/search', searchRouter);
 app.use('/api/auth', authRouter);

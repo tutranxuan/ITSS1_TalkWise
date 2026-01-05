@@ -27,10 +27,29 @@
   gap: 4px;
 }
 
+.profile-screen .logo-link {
+  text-decoration: none;
+  display: inline-block;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.profile-screen .logo-link:hover {
+  transform: scale(1.05);
+}
+
 .profile-screen .logo {
   font-size: 28px;
   font-weight: 700;
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  transition: all 0.2s ease;
+}
+
+.profile-screen .logo-link:hover .logo {
+  background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -122,6 +141,15 @@
   box-shadow: 0 4px 20px var(--shadow-color, rgba(0, 0, 0, 0.1));
 }
 
+.profile-section .section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid var(--accent-color, #667eea);
+}
+
 .profile-section .section-title {
   display: flex;
   align-items: center;
@@ -129,13 +157,37 @@
   font-size: 18px;
   font-weight: 600;
   color: var(--text-primary, #2d3748);
-  margin: 0 0 16px 0;
-  padding-bottom: 12px;
-  border-bottom: 2px solid var(--accent-color, #667eea);
+  margin: 0;
 }
 
 .profile-section .section-title svg {
   color: var(--accent-color, #667eea);
+}
+
+.edit-profile-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  background: var(--accent-color, #667eea);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.edit-profile-btn:hover {
+  background: var(--accent-color-hover, #764ba2);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+}
+
+.edit-profile-btn svg {
+  width: 14px;
+  height: 14px;
 }
 
 /* Info Card */
@@ -528,7 +580,7 @@ body.dark-mode .profile-screen .logout-button:hover {
   to { opacity: 1; }
 }
 
-.modal-content.history-modal {
+.modal-content {
   background: var(--card-bg, white);
   border-radius: 16px;
   width: 90%;
@@ -538,6 +590,10 @@ body.dark-mode .profile-screen .logout-button:hover {
   flex-direction: column;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
   animation: slideUp 0.3s ease-out;
+}
+
+.modal-content.history-modal {
+  max-width: 700px;
 }
 
 @keyframes slideUp {
@@ -609,6 +665,10 @@ body.dark-mode .modal-overlay {
   background: rgba(0, 0, 0, 0.7);
 }
 
+body.dark-mode .modal-content {
+  background: var(--card-bg);
+}
+
 body.dark-mode .modal-content.history-modal {
   background: var(--card-bg);
 }
@@ -639,4 +699,143 @@ body.dark-mode .view-all-btn {
 body.dark-mode .view-all-btn:hover {
   background: rgba(102, 126, 234, 0.25);
   border-color: var(--accent-color);
+}
+
+/* Profile Edit Form */
+.profile-edit-form {
+  padding: 24px;
+}
+
+.profile-edit-form .form-group {
+  margin-bottom: 20px;
+}
+
+.profile-edit-form label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 600;
+  color: var(--text-primary, #2d3748);
+  font-size: 14px;
+}
+
+.profile-edit-form input {
+  width: 100%;
+  padding: 12px 16px;
+  border: 2px solid var(--border-color, #e2e8f0);
+  border-radius: 8px;
+  font-size: 15px;
+  background: var(--input-bg, #ffffff);
+  color: var(--text-primary, #2d3748);
+  transition: all 0.2s;
+}
+
+.profile-edit-form input:focus {
+  outline: none;
+  border-color: var(--accent-color, #667eea);
+  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+}
+
+.profile-edit-form input.disabled-input {
+  background: var(--bg-secondary, #f7fafc);
+  color: var(--text-muted, #718096);
+  cursor: not-allowed;
+}
+
+.profile-edit-form .form-hint {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--text-muted, #718096);
+}
+
+.profile-edit-form .error-message {
+  padding: 12px;
+  margin-bottom: 16px;
+  background: #fee;
+  color: #c33;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.profile-edit-form .success-message {
+  padding: 12px;
+  margin-bottom: 16px;
+  background: #efe;
+  color: #3c3;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.profile-edit-form .modal-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border-color, #e2e8f0);
+}
+
+.profile-edit-form .cancel-btn,
+.profile-edit-form .submit-btn {
+  padding: 12px 24px;
+  border: none;
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.profile-edit-form .cancel-btn {
+  background: var(--bg-secondary, #f7fafc);
+  color: var(--text-primary, #2d3748);
+}
+
+.profile-edit-form .cancel-btn:hover {
+  background: var(--bg-tertiary, #edf2f7);
+}
+
+.profile-edit-form .submit-btn {
+  background: var(--accent-color, #667eea);
+  color: white;
+}
+
+.profile-edit-form .submit-btn:hover {
+  background: var(--accent-color-hover, #764ba2);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+}
+
+.profile-edit-form .submit-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+body.dark-mode .profile-edit-form input {
+  background: var(--input-bg);
+  color: var(--text-primary);
+  border-color: var(--border-color);
+}
+
+body.dark-mode .profile-edit-form input.disabled-input {
+  background: var(--bg-secondary);
+  color: var(--text-muted);
+}
+
+body.dark-mode .profile-edit-form .cancel-btn {
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+}
+
+body.dark-mode .profile-edit-form .cancel-btn:hover {
+  background: var(--bg-tertiary);
+}
+
+body.dark-mode .edit-profile-btn {
+  background: var(--accent-color);
+}
+
+body.dark-mode .edit-profile-btn:hover {
+  background: var(--accent-color-hover);
 }

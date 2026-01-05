@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import Sidebar from './Sidebar';
 import { useSettings } from '../contexts/SettingsContext';
@@ -7,6 +7,7 @@ import '../styles/SearchScreen.css';
 
 const SearchScreen = () => {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { saveSearchHistory } = useSettings();
   const [searchQuery, setSearchQuery] = useState('');
   const [searchHistory, setSearchHistory] = useState([]);
@@ -46,6 +47,16 @@ const SearchScreen = () => {
       }
     }
   }, []);
+
+  // Handle URL query parameter
+  useEffect(() => {
+    const queryParam = searchParams.get('q');
+    if (queryParam && queryParam !== searchQuery) {
+      setSearchQuery(queryParam);
+      performSearch(queryParam);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams]);
 
   // Handle click outside to close dropdown
   useEffect(() => {
@@ -114,6 +125,9 @@ const SearchScreen = () => {
 
     setIsSearching(true);
     setShowDropdown(false);
+
+    // Update URL with query parameter
+    setSearchParams({ q: query });
 
     try {
       console.log('🔍 Searching for:', query);
@@ -210,7 +224,9 @@ const SearchScreen = () => {
       {/* Header */}
       <header className="header">
         <div className="header-left">
-          <div className="logo">TalkWise</div>
+          <Link to="/" className="logo-link">
+            <div className="logo">TalkWise</div>
+          </Link>
           <h1 className="app-title">ベトナム・日本文化会話辞典</h1>
         </div>
         <div className="header-right">

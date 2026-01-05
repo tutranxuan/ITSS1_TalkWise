@@ -4,7 +4,7 @@ const SettingsContext = createContext();
 
 const defaultSettings = {
   font: 'default',
-  backgroundColor: 'white',
+  backgroundColor: 'purple-blue', // Mặc định là màu xanh tím
   fontSize: 16, // numeric value in pixels (range: 12-24)
   darkMode: false,
   notifications: true,
@@ -100,9 +100,100 @@ export const SettingsProvider = ({ children }) => {
       }
     `;
 
-    // Apply dark mode / background color
-    const isDark = settings.darkMode || settings.backgroundColor === 'black';
-    if (isDark) {
+    // Apply background color gradient
+    const getBackgroundGradient = (bgColor) => {
+      const gradients = {
+        'purple-blue': 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+        'blue': 'linear-gradient(135deg, #00c6fb 0%, #005bea 100%)',
+        'green': 'linear-gradient(135deg, #11998e 0%, #38ef7d 100%)',
+        'orange-pink': 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)',
+        'purple': 'linear-gradient(135deg, #a8edea 0%, #fed6e3 100%)',
+        'sunset': 'linear-gradient(135deg, #fa709a 0%, #fee140 100%)',
+        'ocean': 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+        'forest': 'linear-gradient(135deg, #134e5e 0%, #71b280 100%)',
+        'gray': 'linear-gradient(135deg, #bdc3c7 0%, #2c3e50 100%)',
+        'white': 'linear-gradient(135deg, #ffffff 0%, #f5f5f5 100%)',
+        'black': 'linear-gradient(135deg, #1a202c 0%, #2d3748 100%)',
+      };
+      return gradients[bgColor] || gradients['purple-blue'];
+    };
+
+    // Get accent colors and logo gradient based on background color
+    // For colored backgrounds (except white and black), change accent colors
+    const getAccentColors = (bgColor) => {
+      const neutralColors = ['white', 'black'];
+      if (neutralColors.includes(bgColor)) {
+        // Keep default colors for white and black
+        return {
+          accentColor: '#667eea',
+          accentColorHover: '#764ba2',
+          logoGradient: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)'
+        };
+      }
+
+      // Color mappings for each background
+      const colorMap = {
+        'purple-blue': {
+          accentColor: '#667eea',
+          accentColorHover: '#764ba2',
+          logoGradient: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)'
+        },
+        'blue': {
+          accentColor: '#00c6fb',
+          accentColorHover: '#005bea',
+          logoGradient: 'linear-gradient(135deg, #00c6fb 0%, #005bea 100%)'
+        },
+        'green': {
+          accentColor: '#11998e',
+          accentColorHover: '#38ef7d',
+          logoGradient: 'linear-gradient(135deg, #11998e 0%, #38ef7d 100%)'
+        },
+        'orange-pink': {
+          accentColor: '#f093fb',
+          accentColorHover: '#f5576c',
+          logoGradient: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)'
+        },
+        'purple': {
+          accentColor: '#a8edea',
+          accentColorHover: '#fed6e3',
+          logoGradient: 'linear-gradient(135deg, #a8edea 0%, #fed6e3 100%)'
+        },
+        'sunset': {
+          accentColor: '#fa709a',
+          accentColorHover: '#fee140',
+          logoGradient: 'linear-gradient(135deg, #fa709a 0%, #fee140 100%)'
+        },
+        'ocean': {
+          accentColor: '#667eea',
+          accentColorHover: '#764ba2',
+          logoGradient: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)'
+        },
+        'forest': {
+          accentColor: '#134e5e',
+          accentColorHover: '#71b280',
+          logoGradient: 'linear-gradient(135deg, #134e5e 0%, #71b280 100%)'
+        },
+        'gray': {
+          accentColor: '#bdc3c7',
+          accentColorHover: '#2c3e50',
+          logoGradient: 'linear-gradient(135deg, #bdc3c7 0%, #2c3e50 100%)'
+        }
+      };
+
+      return colorMap[bgColor] || colorMap['purple-blue'];
+    };
+
+    const backgroundGradient = getBackgroundGradient(settings.backgroundColor);
+    root.style.setProperty('--accent-gradient', backgroundGradient);
+
+    // Apply accent colors and logo gradient for colored backgrounds
+    const accentColors = getAccentColors(settings.backgroundColor);
+    root.style.setProperty('--accent-color', accentColors.accentColor);
+    root.style.setProperty('--accent-color-hover', accentColors.accentColorHover);
+    root.style.setProperty('--logo-gradient', accentColors.logoGradient);
+
+    // Apply dark mode (only based on darkMode setting, not background color)
+    if (settings.darkMode) {
       body.classList.add('dark-mode');
       body.classList.remove('light-mode');
     } else {
@@ -115,14 +206,8 @@ export const SettingsProvider = ({ children }) => {
   const updateSetting = (key, value) => {
     const newSettings = { ...settings, [key]: value };
     
-    // Special handling: if darkMode is toggled, sync backgroundColor
-    if (key === 'darkMode') {
-      newSettings.backgroundColor = value ? 'black' : 'white';
-    }
-    // If backgroundColor is changed, sync darkMode
-    if (key === 'backgroundColor') {
-      newSettings.darkMode = value === 'black';
-    }
+    // Special handling: if darkMode is toggled, don't change backgroundColor
+    // Background color and dark mode are now independent
     
     setSettings(newSettings);
     localStorage.setItem('appSettings', JSON.stringify(newSettings));

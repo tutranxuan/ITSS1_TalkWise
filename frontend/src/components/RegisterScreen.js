@@ -86,7 +86,10 @@ const RegisterScreen = () => {
           password: '',
           passwordConfirm: ''
         });
-        // ログイン画面への遷移などの処理をここに追加
+        // 1秒後にログイン画面へ遷移
+        setTimeout(() => {
+          navigate('/login');
+        }, 1500);
       }
     } catch (error) {
       if (error.response && error.response.data) {
@@ -178,10 +181,6 @@ const RegisterScreen = () => {
             </div>
           )}
         </form>
-
-        <p className="register-note">
-          ※これはフロントエンドのテンプレートです。サーバー側の設定を確認してください。
-        </p>
       </div>
     </div>
   );

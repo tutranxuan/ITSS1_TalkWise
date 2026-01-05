@@ -4,7 +4,7 @@ import Sidebar from './Sidebar';
 import { useSettings } from '../contexts/SettingsContext';
 import '../styles/SettingsScreen.css';
 
-const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
+const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:3001/api';
 
 const SettingsScreen = () => {
   const navigate = useNavigate();
@@ -124,7 +124,9 @@ const SettingsScreen = () => {
       {/* Header */}
       <header className="header">
         <div className="header-left">
-          <div className="logo">TalkWise</div>
+          <Link to="/" className="logo-link">
+            <div className="logo">TalkWise</div>
+          </Link>
           <h1 className="app-title">ベトナム・日本文化会話辞典</h1>
         </div>
         <div className="header-right">
@@ -183,13 +185,22 @@ const SettingsScreen = () => {
                 <div className="setting-item">
                   <div className="setting-info">
                     <span className="setting-label">背景色</span>
-                    <span className="setting-description">画面の背景色</span>
+                    <span className="setting-description">画面の背景色を選択</span>
                   </div>
                   <select 
                     className="setting-select"
                     value={settings.backgroundColor}
                     onChange={(e) => handleSettingChange('backgroundColor', e.target.value)}
                   >
+                    <option value="purple-blue">紫青 (Purple Blue) - デフォルト</option>
+                    <option value="blue">青 (Blue)</option>
+                    <option value="green">緑 (Green)</option>
+                    <option value="orange-pink">オレンジピンク (Orange Pink)</option>
+                    <option value="purple">紫 (Purple)</option>
+                    <option value="sunset">夕焼け (Sunset)</option>
+                    <option value="ocean">海 (Ocean)</option>
+                    <option value="forest">森 (Forest)</option>
+                    <option value="gray">グレー (Gray)</option>
                     <option value="white">白 (White)</option>
                     <option value="black">黒 (Black)</option>
                   </select>

@@ -33,13 +33,13 @@
 
 .nav-item:hover {
   background: rgba(102, 126, 234, 0.08);
-  color: #667eea;
+  color: var(--accent-color, #667eea);
 }
 
 .nav-item.active {
   background: rgba(102, 126, 234, 0.12);
-  color: #667eea;
-  border-left-color: #667eea;
+  color: var(--accent-color, #667eea);
+  border-left-color: var(--accent-color, #667eea);
   font-weight: 600;
 }
 
@@ -88,11 +88,11 @@ body.dark-mode .nav-item {
 
 body.dark-mode .nav-item:hover {
   background: rgba(102, 126, 234, 0.15);
-  color: #a8b4ff;
+  color: var(--accent-color, #a8b4ff);
 }
 
 body.dark-mode .nav-item.active {
   background: rgba(102, 126, 234, 0.2);
-  color: #a8b4ff;
-  border-left-color: #a8b4ff;
+  color: var(--accent-color, #a8b4ff);
+  border-left-color: var(--accent-color, #a8b4ff);
 }

@@ -27,10 +27,29 @@
   gap: 4px;
 }
 
+.settings-screen .logo-link {
+  text-decoration: none;
+  display: inline-block;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.settings-screen .logo-link:hover {
+  transform: scale(1.05);
+}
+
 .settings-screen .logo {
   font-size: 28px;
   font-weight: 700;
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  transition: all 0.2s ease;
+}
+
+.settings-screen .logo-link:hover .logo {
+  background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;

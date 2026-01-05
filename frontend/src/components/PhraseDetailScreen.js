@@ -63,7 +63,9 @@ const PhraseDetailScreen = () => {
       <div className="phrase-detail-screen">
         <header className="header">
           <div className="header-left">
-            <div className="logo">TalkWise</div>
+            <Link to="/" className="logo-link">
+              <div className="logo">TalkWise</div>
+            </Link>
             <h1 className="app-title">ベトナム・日本文化会話辞典</h1>
           </div>
         </header>
@@ -85,7 +87,9 @@ const PhraseDetailScreen = () => {
       <div className="phrase-detail-screen">
         <header className="header">
           <div className="header-left">
-            <div className="logo">TalkWise</div>
+            <Link to="/" className="logo-link">
+              <div className="logo">TalkWise</div>
+            </Link>
             <h1 className="app-title">ベトナム・日本文化会話辞典</h1>
           </div>
         </header>
@@ -114,7 +118,9 @@ const PhraseDetailScreen = () => {
       {/* Header */}
       <header className="header">
         <div className="header-left">
-          <div className="logo">TalkWise</div>
+          <Link to="/" className="logo-link">
+            <div className="logo">TalkWise</div>
+          </Link>
           <h1 className="app-title">ベトナム・日本文化会話辞典</h1>
         </div>
         <div className="header-right">

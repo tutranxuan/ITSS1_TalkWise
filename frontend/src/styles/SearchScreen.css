@@ -49,6 +49,17 @@
   gap: 4px;
 }
 
+.logo-link {
+  text-decoration: none;
+  display: inline-block;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.logo-link:hover {
+  transform: scale(1.05);
+}
+
 .logo {
   font-size: 28px;
   font-weight: 700;
@@ -59,6 +70,14 @@
   letter-spacing: -0.5px;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   line-height: 1.2;
+  transition: all 0.2s ease;
+}
+
+.logo-link:hover .logo {
+  background: var(--logo-gradient, linear-gradient(135deg, #764ba2 0%, #667eea 100%));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
 }
 
 .app-title {
@@ -184,6 +203,17 @@
   background: var(--accent-gradient, linear-gradient(135deg, #667eea 0%, #764ba2 100%));
   border-radius: 0 3px 3px 0;
   transition: height 0.3s ease;
+}
+
+.nav-item.active {
+  background: linear-gradient(135deg, rgba(102, 126, 234, 0.12) 0%, rgba(118, 75, 162, 0.12) 100%);
+  color: var(--accent-color, #667eea);
+  font-weight: 600;
+}
+
+.nav-item.active::before {
+  height: 70%;
+  background: var(--accent-gradient, linear-gradient(135deg, #667eea 0%, #764ba2 100%));
 }
 
 .nav-item:hover {
@@ -567,7 +597,7 @@
   font-size: 16px;
   font-weight: 600;
   color: #ffffff;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: var(--accent-gradient, linear-gradient(135deg, #667eea 0%, #764ba2 100%));
   border: none;
   border-radius: 12px;
   cursor: pointer;
@@ -597,6 +627,7 @@
 .search-button:hover:not(:disabled) {
   transform: translateY(-2px);
   box-shadow: 0 8px 25px rgba(102, 126, 234, 0.5);
+  background: var(--accent-gradient, linear-gradient(135deg, #764ba2 0%, #667eea 100%));
 }
 
 .search-button:hover:not(:disabled)::before {
@@ -674,7 +705,7 @@
   transform: translateY(-3px);
   box-shadow: 
     0 8px 20px rgba(102, 126, 234, 0.25),
-    0 0 0 1px rgba(102, 126, 234, 0.3);
+    0 0 0 1px var(--accent-color, rgba(102, 126, 234, 0.3));
   background: var(--card-bg, rgba(255, 255, 255, 1));
   color: var(--accent-color, #667eea);
 }
@@ -821,6 +852,15 @@ body.dark-mode .search-screen .nav-item {
   color: var(--text-secondary);
 }
 
+body.dark-mode .search-screen .nav-item.active {
+  background: rgba(102, 126, 234, 0.2);
+  color: var(--accent-color);
+}
+
+body.dark-mode .search-screen .nav-item.active::before {
+  background: var(--accent-gradient);
+}
+
 body.dark-mode .search-screen .nav-item:hover {
   background: rgba(102, 126, 234, 0.2);
   color: var(--accent-color);
@@ -946,4 +986,14 @@ body.dark-mode .search-screen .logout-button {
 body.dark-mode .search-screen .logout-button:hover {
   background: #b91c1c;
   border-color: #b91c1c;
+}
+
+body.dark-mode .search-screen .search-button {
+  background: var(--accent-gradient);
+  box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+}
+
+body.dark-mode .search-screen .search-button:hover:not(:disabled) {
+  background: var(--accent-gradient);
+  box-shadow: 0 8px 25px rgba(102, 126, 234, 0.5);
 }
